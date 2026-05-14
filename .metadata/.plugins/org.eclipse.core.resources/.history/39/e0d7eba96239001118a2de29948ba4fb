@@ -1,0 +1,28 @@
+package com.young.admin.model.response;
+
+import java.util.List;
+
+import lombok.Data;
+
+@Data
+public class PageResponse<T> {
+    private List<T> content;
+    private long totalCount;
+    private int currentPage;
+    private int totalPages;
+    private int startPage;
+    private int endPage;
+    
+    public PageResponse(List<T> content, long totalCount, int currentPage, int size) {
+        this.content = content;
+        this.totalCount = totalCount;
+        this.currentPage = currentPage;
+
+        // 총 페이지
+        this.totalPages = (int) Math.ceil((double) totalCount / size);
+
+        // 페이지 그룹 (5개씩)
+        this.startPage = ((currentPage - 1) / 5) * 5 + 1;
+        this.endPage = Math.min(startPage + 4, totalPages);
+    }
+}

@@ -1,0 +1,127 @@
+package com.young.admin.service;
+
+import java.util.List;
+
+import org.apache.poi.ss.usermodel.ClientAnchor;
+import org.apache.poi.ss.usermodel.Drawing;
+import org.apache.poi.ss.util.CellRangeAddress;
+import org.apache.poi.xddf.usermodel.chart.AxisPosition;
+import org.apache.poi.xddf.usermodel.chart.BarDirection;
+import org.apache.poi.xddf.usermodel.chart.BarGrouping;
+import org.apache.poi.xddf.usermodel.chart.ChartTypes;
+import org.apache.poi.xddf.usermodel.chart.XDDFBarChartData;
+import org.apache.poi.xddf.usermodel.chart.XDDFCategoryAxis;
+import org.apache.poi.xddf.usermodel.chart.XDDFChartData;
+import org.apache.poi.xddf.usermodel.chart.XDDFDataSource;
+import org.apache.poi.xddf.usermodel.chart.XDDFDataSourcesFactory;
+import org.apache.poi.xddf.usermodel.chart.XDDFLineChartData;
+import org.apache.poi.xddf.usermodel.chart.XDDFNumericalDataSource;
+import org.apache.poi.xddf.usermodel.chart.XDDFValueAxis;
+import org.apache.poi.xssf.usermodel.XSSFChart;
+import org.apache.poi.xssf.usermodel.XSSFDrawing;
+import org.apache.poi.xssf.usermodel.XSSFSheet;
+
+public class ExcelDrawService {
+	private void createBarChart(
+	        XSSFSheet sheet,
+	        String title,
+	        CellRangeAddress categoryRange,
+	        List<CellRangeAddress> valueRanges,
+	        List<String> seriesNames,
+	        boolean stacked
+	) {
+
+	    Drawing<?> drawing = sheet.createDrawingPatriarch();
+	    ClientAnchor anchor = drawing.createAnchor(0, 0, 0, 0, 5, 1, 15, 20);
+
+	    XSSFChart chart = ((XSSFDrawing) drawing).createChart(anchor);
+	    chart.setTitleText(title);
+
+	    XDDFCategoryAxis x = chart.createCategoryAxis(AxisPosition.BOTTOM);
+	    XDDFValueAxis y = chart.createValueAxis(AxisPosition.LEFT);
+
+	    XDDFDataSource<String> categories =
+	            XDDFDataSourcesFactory.fromStringCellRange(sheet, categoryRange);
+
+	    XDDFBarChartData chartData =
+	            (XDDFBarChartData) chart.createData(ChartTypes.BAR, x, y);
+
+	    chartData.setBarDirection(BarDirection.COL);
+
+	    if (stacked) {
+	        chartData.setBarGrouping(BarGrouping.STACKED);
+	    }
+
+	    for (int i = 0; i < valueRanges.size(); i++) {
+
+	        XDDFNumericalDataSource<Double> values =
+	                XDDFDataSourcesFactory.fromNumericCellRange(sheet, valueRanges.get(i));
+
+	        chartData.addSeries(categories, values)
+	                .setTitle(seriesNames.get(i), null);
+	    }
+
+	    chart.plot(chartData);
+	}
+	
+	
+	private void createLineChart(
+	        XSSFSheet sheet,
+	        String title,
+	        CellRangeAddress categoryRange,
+	        List<CellRangeAddress> valueRanges,
+	        List<String> seriesNames
+	) {
+
+	    Drawing<?> drawing = sheet.createDrawingPatriarch();
+	    ClientAnchor anchor = drawing.createAnchor(0, 0, 0, 0, 5, 1, 15, 20);
+
+	    XSSFChart chart = ((XSSFDrawing) drawing).createChart(anchor);
+	    chart.setTitleText(title);
+
+	    XDDFCategoryAxis x = chart.createCategoryAxis(AxisPosition.BOTTOM);
+	    XDDFValueAxis y = chart.createValueAxis(AxisPosition.LEFT);
+
+	    XDDFDataSource<String> categories =
+	            XDDFDataSourcesFactory.fromStringCellRange(sheet, categoryRange);
+
+	    XDDFLineChartData chartData =
+	            (XDDFLineChartData) chart.createData(ChartTypes.LINE, x, y);
+
+	    for (int i = 0; i < valueRanges.size(); i++) {
+
+	        XDDFNumericalDataSource<Double> values =
+	                XDDFDataSourcesFactory.fromNumericCellRange(sheet, valueRanges.get(i));
+
+	        chartData.addSeries(categories, values)
+	                .setTitle(seriesNames.get(i), null);
+	    }
+
+	    chart.plot(chartData);
+	}
+	
+	private void createPieChart(
+	        XSSFSheet sheet,
+	        String title,
+	        CellRangeAddress categoryRange,
+	        CellRangeAddress valueRange
+	) {
+
+	    Drawing<?> drawing = sheet.createDrawingPatriarch();
+	    ClientAnchor anchor = drawing.createAnchor(0, 0, 0, 0, 3, 1, 10, 20);
+
+	    XSSFChart chart = ((XSSFDrawing) drawing).createChart(anchor);
+	    chart.setTitleText(title);
+
+	    XDDFDataSource<String> categories =
+	            XDDFDataSourcesFactory.fromStringCellRange(sheet, categoryRange);
+
+	    XDDFNumericalDataSource<Double> values =
+	            XDDFDataSourcesFactory.fromNumericCellRange(sheet, valueRange);
+
+	    XDDFChartData pie = chart.createData(ChartTypes.PIE, null, null);
+	    pie.addSeries(categories, values);
+
+	    chart.plot(pie);
+	}
+}

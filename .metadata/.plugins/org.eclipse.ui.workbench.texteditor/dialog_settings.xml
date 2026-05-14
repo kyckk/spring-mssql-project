@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<section name="Workbench">
+	<section name="org.eclipse.ui.texteditor.FindReplaceDialog">
+		<item key="selection" value="Sheet"/>
+		<item key="wrap" value="true"/>
+		<item key="casesensitive" value="false"/>
+		<item key="wholeword" value="false"/>
+		<item key="incremental" value="false"/>
+		<item key="isRegEx" value="false"/>
+		<list key="findhistory">
+			<item value="sheet"/>
+			<item value="pivotApi"/>
+			<item value="&quot;dto.status !"/>
+			<item value="Authentication"/>
+			<item value="role"/>
+			<item value="DATE_FORMAT(start_time, &apos;%Y-%m&apos;) AS runMonth"/>
+			<item value="date"/>
+			<item value=" fillSheet(sheet, data,&#x0A;            new String[]{&quot;월&quot;, &quot;성공&quot;, &quot;실패&quot;},&#x0A;            new String[]{&quot;runMonth&quot;, &quot;successAvgDuration&quot;, &quot;failAvgDuration&quot;}&#x0A;  "/>
+			<item value="delete"/>
+			<item value="update param"/>
+			<item value="uploadExcel"/>
+			<item value="getEtlChart"/>
+			<item value="maxId"/>
+			<item value="connector"/>
+			<item value="getAllBooks"/>
+		</list>
+		<list key="replacehistory">
+		</list>
+	</section>
+	<section name="org.eclipse.ui.texteditor.FindReplaceDialog_dialogBounds">
+		<item key="DIALOG_X_ORIGIN" value="2040"/>
+		<item key="DIALOG_Y_ORIGIN" value="500"/>
+		<item key="DIALOG_WIDTH" value="369"/>
+		<item key="DIALOG_HEIGHT" value="454"/>
+		<item key="DIALOG_FONT_NAME" value="1|맑은 고딕|9.0|0|WINDOWS|1|-15|0|0|0|400|0|0|0|1|0|0|0|0|맑은 고딕"/>
+	</section>
+</section>

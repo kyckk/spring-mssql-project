@@ -1,0 +1,15 @@
+package com.young.admin.model.response;
+
+import lombok.Data;
+import lombok.NoArgsConstructor;
+@NoArgsConstructor
+@Data
+public class EtlResponseDto {
+    private Long id;
+    private String jobName;
+    private String status;
+    private int processedCount;
+    private int successCount;
+    private String runDate;
+    private String userName;
+}

@@ -1,0 +1,5 @@
+package com.young.admin.security;
+
+public class SecurityConfig {
+
+}

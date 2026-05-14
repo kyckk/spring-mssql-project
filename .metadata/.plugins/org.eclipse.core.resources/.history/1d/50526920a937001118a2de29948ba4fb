@@ -1,0 +1,11 @@
+package com.young.admin.model;
+
+import lombok.Data;
+import lombok.RequiredArgsConstructor;
+@RequiredArgsConstructor
+@Data
+public class DurationDto {
+    private String runMonth;
+    private double successDuration;
+    private double failDuration;
+}

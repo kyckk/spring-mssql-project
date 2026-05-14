@@ -1,0 +1,108 @@
+package com.young.admin.service;
+
+
+import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.xssf.usermodel.*;
+import org.apache.poi.ss.util.CellRangeAddress;
+
+import org.apache.poi.xddf.usermodel.chart.*;
+import org.springframework.stereotype.Service;
+
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.List;
+import java.util.Map;
+
+
+
+
+
+import lombok.RequiredArgsConstructor;
+
+
+@RequiredArgsConstructor
+@Service
+public class ExcelService {
+	 public void createExcelWithChart(List<Map<String, Object>> data, 
+			                          HttpServletResponse response) throws IOException {
+
+		Workbook wb = new XSSFWorkbook();
+		Sheet sheet = wb.createSheet("ETL");
+		
+		// ======================
+		// 1. 헤더
+		// ======================
+		Row header = sheet.createRow(0);
+		header.createCell(0).setCellValue("월");
+		header.createCell(1).setCellValue("전체");
+		header.createCell(2).setCellValue("성공");
+		
+		// ======================
+		// 2. 데이터
+		// ======================
+		for (int i = 0; i < data.size(); i++) {
+		
+		Map<String, Object> d = data.get(i);
+		
+		Row row = sheet.createRow(i + 1);
+		
+		row.createCell(0).setCellValue((String) d.get("month"));
+		row.createCell(1).setCellValue(((Number) d.get("total")).doubleValue());
+		row.createCell(2).setCellValue(((Number) d.get("success")).doubleValue());
+		}
+		
+		// 컬럼 너비 자동
+		for (int i = 0; i < 3; i++) {
+		sheet.autoSizeColumn(i);
+		}
+		
+		// ======================
+		// 3. 차트 생성
+		// ======================
+		Drawing<?> drawing = sheet.createDrawingPatriarch();
+		ClientAnchor anchor = drawing.createAnchor(0, 0, 0, 0, 4, 1, 12, 20);
+		
+		XSSFChart chart = ((XSSFDrawing) drawing).createChart(anchor);
+		chart.setTitleText("ETL 처리량 vs 성공");
+		chart.setTitleOverlay(false);
+		
+		// 축
+		XDDFCategoryAxis bottomAxis = chart.createCategoryAxis(AxisPosition.BOTTOM);
+		bottomAxis.setTitle("월");
+		
+		XDDFValueAxis leftAxis = chart.createValueAxis(AxisPosition.LEFT);
+		leftAxis.setTitle("건수");
+		leftAxis.setCrosses(AxisCrosses.AUTO_ZERO);
+		
+		// ======================
+		// 4. 데이터 범위 (🔥 핵심)
+		// ======================
+		int lastRow = data.size();
+		
+		XDDFDataSource<String> months = XDDFDataSourcesFactory.fromStringCellRange(
+		sheet, new CellRangeAddress(1, lastRow, 0, 0));
+		
+		XDDFNumericalDataSource<Double> total = XDDFDataSourcesFactory.fromNumericCellRange(
+		sheet, new CellRangeAddress(1, lastRow, 1, 1));
+		
+		XDDFNumericalDataSource<Double> success = XDDFDataSourcesFactory.fromNumericCellRange(
+		sheet, new CellRangeAddress(1, lastRow, 2, 2));
+		
+		// ======================
+		// 5. 막대 그래프
+		// ======================
+		XDDFChartData chartData = chart.createData(ChartTypes.BAR, bottomAxis, leftAxis);
+		((XDDFBarChartData) chartData).setBarDirection(BarDirection.COL);
+		
+		chartData.addSeries(months, total).setTitle("전체", null);
+		chartData.addSeries(months, success).setTitle("성공", null);
+		
+		chart.plot(chartData);
+		
+		// ======================
+		// 6. 파일 출력
+		// ======================
+		wb.write(response.getOutputStream());
+		wb.close();
+		}
+}

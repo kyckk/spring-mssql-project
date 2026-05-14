@@ -1,0 +1,26 @@
+# ============================================================
+# Database Connection (MSSQL Always On Listener)
+# ============================================================
+# 1. URL 설명:
+# - 192.168.10.200: 리스너 IP
+# - databaseName: 현재 조회하신 TestDB
+# - encrypt=true & trustServerCertificate=true: 아까 SSMS에서 체크했던 'Trust server certificate'와 동일한 역할
+# - multiSubnetFailover=true: 서버 장애 시 SQL2로 가장 빠르게 넘어가기 위한 필수 옵션
+spring.datasource.url=jdbc:sqlserver://192.168.10.200:1433;databaseName=TestDB;encrypt=true;trustServerCertificate=true;multiSubnetFailover=true
+
+# 2. 계정 정보: 방금 SSMS에서 조회를 성공한 그 계정입니다.
+spring.datasource.username=springuser
+spring.datasource.password=Qwer1234
+spring.datasource.driver-class-name=com.microsoft.sqlserver.jdbc.SQLServerDriver
+
+# ============================================================
+# MyBatis & DTO Settings
+# ============================================================
+# 매퍼 XML 파일 위치 (src/main/resources/mapper/ 폴더 기준)
+mybatis.mapper-locations=classpath:mapper/*.xml
+
+# DTO 클래스들이 모여있는 패키지 경로 (별칭 설정)
+mybatis.type-aliases-package=com.young.admin.dto
+
+# (선택사항) 카멜케이스 자동 변환 (DB의 user_name을 DTO의 userName으로 매핑)
+mybatis.configuration.map-underscore-to-camel-case=true

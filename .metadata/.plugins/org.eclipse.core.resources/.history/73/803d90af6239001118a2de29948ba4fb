@@ -1,0 +1,47 @@
+package com.young.admin.mapper;
+
+import java.util.List;
+
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+import com.young.admin.model.ApiStackDto;
+import com.young.admin.model.DurationDto;
+import com.young.admin.model.ErrorDto;
+import com.young.admin.model.EtlChartDto;
+import com.young.admin.model.EtlSearchDto;
+import com.young.admin.model.SourceTypeDto;
+import com.young.admin.model.response.EtlResponseDto;
+
+@Mapper
+public interface AdminMapper {
+
+    List<EtlChartDto> getEtlChart();
+
+    List<SourceTypeDto> getSourceType();
+
+    double getEtlSuccessRate();
+
+    int getActiveUsers();
+
+    int getTotalCalls();
+    
+    List<DurationDto> getDuration(@Param("date") String date);
+
+    List<ApiStackDto> getApiStack(@Param("date") String date);
+    
+    List<ErrorDto> getError(@Param("date") String date);
+
+    List<EtlResponseDto> loadEtl(@Param("dto")EtlSearchDto dto,@Param("offset") int offset,@Param("size") int size);
+    
+    long countEtl(@Param("dto") EtlSearchDto dto);
+    
+    
+    List<ApiResponseDto> searchDialogApi(
+    	    @Param("dto") ApiSearchDto dto,
+    	    @Param("offset") int offset,
+    	    @Param("size") int size
+    	);
+
+    	long countDialogApi(@Param("dto") ApiSearchDto dto);
+}

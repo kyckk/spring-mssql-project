@@ -1,0 +1,116 @@
+package com.young.admin.service;
+
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+
+import com.young.admin.mapper.AdminMapper;
+import com.young.admin.model.ActiveUserDto;
+import com.young.admin.model.ApiSearchDto;
+import com.young.admin.model.ApiStackDto;
+import com.young.admin.model.DurationDto;
+import com.young.admin.model.ErrorDto;
+import com.young.admin.model.EtlChartDto;
+import com.young.admin.model.EtlSearchDto;
+import com.young.admin.model.EtlSuccessRateDto;
+import com.young.admin.model.SourceTypeDto;
+import com.young.admin.model.TotalCallDto;
+import com.young.admin.model.response.ApiResponseDto;
+import com.young.admin.model.response.EtlResponseDto;
+import com.young.admin.model.response.PageResponse;
+
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class AdminService {
+    private final AdminMapper mapper;
+
+    public List<EtlChartDto> getEtlChart() {
+        return mapper.getEtlChart();
+    }
+
+    public List<SourceTypeDto> getSourceType() {
+    	System.out.println("----------------------------");
+    	System.out.println(mapper.getSourceType());
+        return mapper.getSourceType();
+    }
+
+    public EtlSuccessRateDto getEtlSuccessRate() {
+        EtlSuccessRateDto dto = new EtlSuccessRateDto();
+        dto.setEtlSuccessRate(mapper.getEtlSuccessRate());
+        return dto;
+    }
+
+    public ActiveUserDto getActiveUsers() {
+        ActiveUserDto dto = new ActiveUserDto();
+        dto.setActiveUsers(mapper.getActiveUsers());
+        return dto;
+    }
+
+    public TotalCallDto getTotalCalls() {
+        TotalCallDto dto = new TotalCallDto();
+        dto.setTotalCalls(mapper.getTotalCalls());
+        return dto;
+    }
+    
+    public List<DurationDto> getDuration(String date) {
+        return mapper.getDuration(date);
+    }
+    public List<ApiStackDto> getApiStack(String date) {
+        return mapper.getApiStack(date);
+    }
+    
+    public List<ErrorDto> getError(String date) {
+        return mapper.getError(date);
+    }
+    
+    public PageResponse<EtlResponseDto> loadEtl(EtlSearchDto dto) {
+
+        // offset 계산
+        int offset = (dto.getPage() - 1) * dto.getSize();
+
+        // 데이터 조회
+        List<EtlResponseDto> list = mapper.loadEtl(dto, offset, dto.getSize());
+
+        // 전체 개수 조회
+        long totalCount = mapper.countEtl(dto);
+
+        // 페이징 계산
+        int totalPages = (int) Math.ceil((double) totalCount / dto.getSize());
+        int startPage = ((dto.getPage() - 1) / 5) * 5 + 1;
+        int endPage = Math.min(startPage + 4, totalPages);
+
+        // 응답 세팅
+        PageResponse<EtlResponseDto> res = new PageResponse<>();
+        res.setContent(list);
+        res.setTotalCount(totalCount);
+        res.setCurrentPage(dto.getPage());
+        res.setTotalPages(totalPages);
+        res.setStartPage(startPage);
+        res.setEndPage(endPage);
+
+        return res;
+    }
+    public PageResponse<ApiResponseDto> searchDialogApi(ApiSearchDto dto) {
+
+        //  offset 계산 (여기서 처리)
+        int offset = (dto.getPage() - 1) * dto.getSize();
+
+        // 데이터 조회
+        List<ApiResponseDto> list =
+            mapper.searchDialogApi(dto, offset, dto.getSize());
+
+        // 전체 개수
+        long totalCount = mapper.countDialogApi(dto);
+
+        // PageResponse 생성 (계산 포함)
+        return new PageResponse<>(
+                list,
+                totalCount,
+                dto.getPage(),
+                dto.getSize()
+        );
+    }
+
+}

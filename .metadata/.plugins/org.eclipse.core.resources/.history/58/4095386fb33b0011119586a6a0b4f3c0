@@ -1,0 +1,50 @@
+package com.young.admin.service;
+
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import com.young.admin.mapper.LoginMapper;
+import com.young.admin.model.login.LoginDto;
+import com.young.admin.model.login.SignupDto;
+import com.young.admin.model.login.UserDto;
+import com.young.admin.security.JwtProvider;
+
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class LoginService {
+
+    private final LoginMapper loginMapper;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtProvider jwtProvider;
+
+    // 회원가입
+    public void signup(SignupDto dto) {
+
+        // 1. 비밀번호 암호화
+        dto.setPassword(passwordEncoder.encode(dto.getPassword()));
+
+        // 2. users 저장
+        loginMapper.insertUser(dto);
+
+        // 3. auth 저장
+        loginMapper.insertAuth(dto.getId());
+    }
+
+    // 로그인
+    public String login(LoginDto dto) {
+
+        UserDto user = loginMapper.findByLoginId(dto.getLoginId());
+
+        if (user == null) {
+            throw new RuntimeException("유저 없음");
+        }
+
+        if (!passwordEncoder.matches(dto.getPassword(), user.getPassword())) {
+            throw new RuntimeException("비밀번호 틀림");
+        }
+
+        return jwtProvider.createToken(user.getId());
+    }
+}

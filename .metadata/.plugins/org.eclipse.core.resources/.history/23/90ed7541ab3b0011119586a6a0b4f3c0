@@ -1,0 +1,5 @@
+package com.young.admin.mapper;
+
+public interface LoginMapper {
+
+}

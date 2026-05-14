@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.young.admin.mapper.AdminMapper">
+	<!-- 1. ETL 차트 -->
+	<select id="getEtlChart" resultType="EtlChartDto">
+		SELECT 
+		    <choose>
+		        <!--  주간 -->
+		        <when test="date == 'week'">
+		            DATE_FORMAT(run_date, '%Y-%m-%d') AS month
+		        </when>
+		
+		        <!--  월간 -->
+		        <otherwise>
+		            DATE_FORMAT(run_date, '%Y-%m') AS month
+		        </otherwise>
+		    </choose>,
+		
+		    SUM(processed_count) AS total,
+		    SUM(success_count) AS success
+		
+		FROM etl_job_history
+		
+		<where>
+		    <!-- 주간이면 최근 7일 -->
+		    <if test="date == 'week'">
+		        run_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
+		    </if>
+		</where>
+		
+		GROUP BY 
+		    <choose>
+		        <when test="date == 'week'">
+		            DATE_FORMAT(run_date, '%Y-%m-%d')
+		        </when>
+		        <otherwise>
+		            DATE_FORMAT(run_date, '%Y-%m')
+		        </otherwise>
+		    </choose>
+		
+		ORDER BY 1
+	</select>
+	
+	<!-- 2. 소스 타입 -->
+	<select id="getSourceType" resultType="SourceTypeDto">
+		    SELECT 
+				  source_type,
+			      COUNT(*) AS count
+			FROM api_call_history
+			GROUP BY source_type;
+	</select>
+	
+	<!-- 3. ETL 성공률 -->
+	<select id="getEtlSuccessRate" resultType="double">
+	    SELECT 
+	    IFNULL(ROUND(
+	        (SUM(success_count) / SUM(processed_count)) * 100
+	    , 2), 0)
+	    FROM etl_job_history
+	</select>
+	
+	<!-- 4. 활성 사용자 -->
+	<select id="getActiveUsers" resultType="int">
+	    SELECT COUNT(DISTINCT user_id)
+	    FROM api_call_history
+	    WHERE request_time >= NOW() - INTERVAL 7 DAY
+	</select>
+	
+	<!-- 5. 총 호출 -->
+	<select id="getTotalCalls" resultType="int">
+	    SELECT COUNT(*)
+	    FROM api_call_history
+	</select>
+
+	<!-- 6. 처리시간 -->
+	<select id="getDuration" resultType="DurationDto">
+	SELECT 
+	    DATE_FORMAT(start_time, '%Y-%m') AS runMonth,
+    	ROUND(AVG(CASE WHEN status = 'SUCCESS' THEN duration_ms END), 2) AS successAvgDuration,
+    	ROUND(AVG(CASE WHEN status = 'FAIL' THEN duration_ms END), 2) AS failAvgDuration
+	FROM etl_job_log
+		<where>
+			<if test="date != null and date != ''">
+				AND DATE(start_time) = #{date}
+			</if>
+		</where>
+	GROUP BY runMonth
+	ORDER BY runMonth
+	</select>
+	
+	<!--7. API 호출 분포-->
+	<select id="getApiStack" resultType="ApiStackDto">
+		SELECT 
+		    DATE_FORMAT(request_time, '%Y-%m') AS month,
+		    source_type AS sourceType,
+		    COUNT(*) AS count
+		FROM api_call_history
+		<where>
+			<if test="date != null and date != ''">
+				<![CDATA[  
+					AND request_time >= DATE_FORMAT(#{date}, '%Y-%m-01')
+					AND request_time < DATE_ADD(DATE_FORMAT(#{date}, '%Y-%m-01'), INTERVAL 1 MONTH)
+				]]>
+			</if>
+		</where>
+		GROUP BY month, source_type
+		ORDER BY month
+	</select>
+	
+	
+
+	<!--8. 에러 추이 -->
+	<select id="getError" resultType="ErrorDto">
+		SELECT 
+    		DATE_FORMAT(created_at, '%Y-%m') AS errorDate,
+    		COUNT(*) AS errorCount
+		FROM error_log
+	<where>
+		<if test="date != null and date != ''">
+			<![CDATA[
+				AND created_at >= DATE_FORMAT(#{date}, '%Y-%m-%d 00:00:00')
+				AND created_at < DATE_ADD(DATE_FORMAT(#{date}, '%Y-%m-%d 00:00:00'), INTERVAL 1 DAY)
+			]]>
+		</if>
+	</where>
+		GROUP BY errorDate
+		ORDER BY errorDate
+	</select>
+	<select id="loadEtl" resultType="EtlResponseDto">
+
+	SELECT 
+	    t1.id,
+	    t1.job_name AS jobName,
+	    t1.status,
+	    t1.processed_count AS processedCount,
+	    t1.success_count AS successCount,
+	    t1.run_date AS runDate,
+	    t3.name AS userName,
+   	    t1.api_call_id AS apiCallId
+	FROM etl_job_history t1
+	JOIN api_call_history t2 ON t2.id = t1.api_call_id
+	JOIN users t3 ON t3.id = t2.user_id
+	<where>
+    <!-- 사용자명 -->
+    <if test="dto.keyword != null and dto.keyword != ''">
+        AND t3.name LIKE CONCAT('%', #{dto.keyword}, '%')
+    </if>
+
+    <!-- 상태 -->
+    <if test="dto.status != null and dto.status != ''">
+        AND t1.status = #{dto.status}
+    </if>
+
+    <!-- 시작일 -->
+    <if test="dto.startDate != null and dto.startDate != ''">
+        AND t1.run_date <![CDATA[ >= ]]> #{dto.startDate}
+    </if>
+
+    <!-- 종료일 -->
+    <if test="dto.endDate != null and dto.endDate != ''">
+        AND t1.run_date <![CDATA[ < ]]> #{dto.endDate}
+    </if>
+    </where>
+	ORDER BY t1.run_date DESC
+    LIMIT #{size} OFFSET #{offset}
+	</select>
+	
+	<select id="countEtl" resultType="long">
+		SELECT COUNT(*)
+		FROM etl_job_history t1
+		JOIN api_call_history t2 ON t2.id = t1.api_call_id
+		JOIN users t3 ON t3.id = t2.user_id
+		
+		<where>
+		    <if test="dto.keyword != null and dto.keyword != ''">
+		        AND t3.name LIKE CONCAT('%', #{dto.keyword}, '%')
+		    </if>
+		
+		    <if test="dto.status != null and dto.status != ''">
+		        AND t1.status = #{dto.status}
+		    </if>
+		
+		    <if test="dto.startDate != null and dto.startDate != ''">
+		        AND t1.run_date <![CDATA[ >= ]]> #{dto.startDate}
+		    </if>
+		
+		    <if test="dto.endDate != null and dto.endDate != ''">
+		        AND t1.run_date <![CDATA[ < ]]> #{dto.endDate}
+		    </if>
+		</where>
+	</select>
+	
+	<select id="searchDialogApi" resultType="ApiResponseDto">
+	    SELECT 
+	        t2.id AS apiId,
+	        t2.api_name AS apiName,
+	        t3.name AS userName,
+	        t2.request_time AS requestTime
+	    FROM api_call_history t2
+	    JOIN users t3 ON t3.id = t2.user_id
+	    <where>
+	        <if test="dto.keyword != null and dto.keyword != ''">
+	            AND t3.name LIKE CONCAT('%', #{dto.keyword}, '%')
+	        </if>
+	    </where>
+	
+	    ORDER BY t2.request_time DESC
+	    LIMIT #{size} OFFSET #{offset}
+	</select>
+	<select id="countDialogApi" resultType="long">
+	    SELECT COUNT(*)
+	    FROM api_call_history t2
+	    JOIN users t3 ON t3.id = t2.user_id
+	    <where>
+	        <if test="dto.keyword != null and dto.keyword != ''">
+	            AND t3.name LIKE CONCAT('%', #{dto.keyword}, '%')
+	        </if>
+	    </where>
+	</select>
+	<insert id="createEtlList">
+	    INSERT INTO etl_job_history (
+	        job_name,
+	        status,
+	        processed_count,
+	        success_count,
+	        run_date,
+	        api_call_id
+	    )
+	    VALUES (
+	        #{jobName},
+	        #{status},
+	        #{processedCount},
+	        #{successCount},
+	        #{runDate},
+	        #{apiCallId}
+	    )
+	</insert>
+	
+
+    <update id="updateEtl">
+        UPDATE etl_job_history
+        SET
+            job_name = #{jobName},
+            status = #{status},
+            processed_count = #{processedCount},
+            success_count = #{successCount},
+            run_date = STR_TO_DATE(#{runDate}, '%Y-%m-%d'),
+            api_call_id = #{apiCallId}
+        WHERE id = #{id}
+    </update>
+
+    
+    <delete id="deleteEtl">
+        DELETE FROM etl_job_history
+        WHERE id = #{id}
+    </delete>
+</mapper>

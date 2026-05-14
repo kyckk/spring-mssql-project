@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.young.admin.mapper.AdminMapper">
+	   <!-- 1. ETL 차트 -->
+	<select id="getEtlChart" resultType="EtlChartDto">
+	    SELECT 
+	        DATE_FORMAT(run_date, '%Y-%m') AS month,
+	        SUM(processed_count) AS total,
+	        SUM(success_count) AS success
+	    FROM etl_job_history
+	    GROUP BY DATE_FORMAT(run_date, '%Y-%m')
+	    ORDER BY DATE_FORMAT(run_date, '%Y-%m')
+	</select>
+	
+	<!-- 2. 소스 타입 -->
+	<select id="getSourceType" resultType="SourceTypeDto">
+		    SELECT 
+				  source_type,
+			      COUNT(*) AS count
+			FROM api_call_history
+			GROUP BY source_type;
+	</select>
+	
+	<!-- 3. ETL 성공률 -->
+	<select id="getEtlSuccessRate" resultType="double">
+	    SELECT 
+	    IFNULL(ROUND(
+	        (SUM(success_count) / SUM(processed_count)) * 100
+	    , 2), 0)
+	    FROM etl_job_history
+	</select>
+	
+	<!-- 4. 활성 사용자 -->
+	<select id="getActiveUsers" resultType="int">
+	    SELECT COUNT(DISTINCT user_id)
+	    FROM api_call_history
+	    WHERE request_time >= NOW() - INTERVAL 7 DAY
+	</select>
+	
+	<!-- 5. 총 호출 -->
+	<select id="getTotalCalls" resultType="int">
+	    SELECT COUNT(*)
+	    FROM api_call_history
+	</select>
+	
+	<!-- 6. 처리시간 -->
+	<select id="getDuration" resultType="DurationDto">
+	SELECT 
+	    DATE(start_time) AS runDate,
+	    ROUND(SUM(CASE WHEN status = 'SUCCESS' THEN duration_ms ELSE 0 END), 2) AS successDuration,
+	    ROUND(SUM(CASE WHEN status = 'FAIL' THEN duration_ms ELSE 0 END), 2) AS failDuration
+	FROM etl_job_log
+		<where>
+			<if test="date != null and date != ''">
+				AND DATE(start_time) = #{date}
+			</if>
+		</where>
+	GROUP BY runDate
+	ORDER BY runDate
+	</select>
+	
+	<!--7. API 호출 분포-->
+	<select id="getApiStack" resultType="ApiStackDto">
+		SELECT 
+		    DATE_FORMAT(request_time, '%Y-%m') AS month,
+		    source_type AS sourceType,
+		    COUNT(*) AS count
+		FROM api_call_history
+		<where>
+			<if test="date != null and date != ''">
+				<![CDATA[  
+					AND request_time >= DATE_FORMAT(#{date}, '%Y-%m-01')
+					AND request_time < DATE_ADD(DATE_FORMAT(#{date}, '%Y-%m-01'), INTERVAL 1 MONTH)
+				]]>
+			</if>
+		</where>
+		GROUP BY month, source_type
+		ORDER BY month
+	</select>
+	
+	
+
+	<!--8. 에러 추이 -->
+	<select id="getError" resultType="ErrorDto">
+		SELECT 
+    		DATE_FORMAT(created_at, '%Y-%m') AS errorDate,
+    		COUNT(*) AS errorCount
+		FROM error_log
+	<where>
+		<if test="date != null and date != ''">
+			<![CDATA[
+				AND created_at >= DATE_FORMAT(#{date}, '%Y-%m-%d 00:00:00')
+				AND created_at < DATE_ADD(DATE_FORMAT(#{date}, '%Y-%m-%d 00:00:00'), INTERVAL 1 DAY)
+			]]>
+		</if>
+	</where>
+		GROUP BY errorDate
+		ORDER BY errorDate
+	</select>
+</mapper>

@@ -1,0 +1,10 @@
+package com.young.admin.model.response;
+
+public class PageResponse<T> {
+    private List<T> content;
+    private long totalCount;
+    private int currentPage;
+    private int totalPages;
+    private int startPage;
+    private int endPage;
+}

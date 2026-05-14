@@ -1,0 +1,287 @@
+package com.young.admin.service;
+
+import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.xssf.usermodel.*;
+import org.apache.poi.ss.util.CellRangeAddress;
+
+import org.apache.poi.xddf.usermodel.chart.*;
+import org.springframework.stereotype.Service;
+
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
+@Service
+public class ExcelService {
+	private final ExcelDrawService excelDrawService;
+	public void createDashboardExcel(Map<String, Object> data, HttpServletResponse response) throws IOException {
+
+		Workbook wb = new XSSFWorkbook();
+
+// 데이터 꺼내기
+		List<Map<String, Object>> etl = (List<Map<String, Object>>) data.get("etl");
+		List<Map<String, Object>> source = (List<Map<String, Object>>) data.get("source");
+		List<Map<String, Object>> apiStack = (List<Map<String, Object>>) data.get("apiStack");
+		List<Map<String, Object>> duration = (List<Map<String, Object>>) data.get("duration");
+		List<Map<String, Object>> error = (List<Map<String, Object>>) data.get("error");
+
+// 각각 시트 생성
+		createEtlSheet(wb, etl);
+		createSourceSheet(wb, source);
+		createApiStackSheet(wb, apiStack);
+		createDurationSheet(wb, duration);
+		createErrorSheet(wb, error);
+
+		wb.write(response.getOutputStream());
+		wb.close();
+	}
+
+	private void createEtlSheet(Workbook wb, List<Map<String, Object>> data) {
+
+		XSSFSheet sheet = (XSSFSheet) wb.createSheet("ETL");
+
+		fillSheet(sheet, data,
+		           new String[]{"월", "전체", "성공"},
+		           new String[]{"month", "total", "success"}
+		          );
+
+
+		
+	}
+
+	private void createSourceSheet(Workbook wb, List<Map<String, Object>> data) {
+
+		XSSFSheet sheet = (XSSFSheet) wb.createSheet("Source");
+
+	    fillSheet(sheet, data,
+	            new String[]{"타입", "건수"},
+	            new String[]{"sourceType", "count"}
+	    );
+
+		Drawing<?> drawing = sheet.createDrawingPatriarch();
+		ClientAnchor anchor = drawing.createAnchor(0, 0, 0, 0, 3, 1, 10, 20);
+
+		XSSFChart chart = ((XSSFDrawing) drawing).createChart(anchor);
+		chart.setTitleText("소스 타입 비중");
+
+		XDDFDataSource<String> categories = XDDFDataSourcesFactory.fromStringCellRange(sheet,
+				new CellRangeAddress(1, data.size(), 0, 0));
+
+		XDDFNumericalDataSource<Double> values = XDDFDataSourcesFactory.fromNumericCellRange(sheet,
+				new CellRangeAddress(1, data.size(), 1, 1));
+
+		XDDFChartData pie = chart.createData(ChartTypes.PIE, null, null);
+		pie.addSeries(categories, values);
+
+		chart.plot(pie);
+	}
+
+	private Map<String, Map<String, Double>> pivotApi(List<Map<String, Object>> data) {
+
+		Map<String, Map<String, Double>> result = new LinkedHashMap<>();
+
+		for (Map<String, Object> d : data) {
+			String month = (String) d.get("month");
+			String type = (String) d.get("sourceType");
+			double count = ((Number) d.get("count")).doubleValue();
+
+			result.putIfAbsent(month, new HashMap<>());
+			result.get(month).put(type, count);
+		}
+
+		return result;
+	}
+    
+	private void createApiStackSheet(Workbook wb, List<Map<String, Object>> data) {
+
+	    XSSFSheet sheet = (XSSFSheet) wb.createSheet("API Stack");
+
+	    // 1️⃣ 원본 테이블
+	    fillSheet(sheet,
+	            data,
+	            new String[]{"month", "sourceType", "count"},
+	            new String[]{"month", "sourceType", "count"}
+	    );
+
+	    // 2️⃣ pivot 생성
+	    Map<String, Map<String, Double>> pivot = pivotApi(data);
+	    List<String> months = new ArrayList<>(pivot.keySet());
+	    List<String> types = List.of("API", "DB", "EXTERNAL", "SAP", "FILE");
+
+	    int startCol = 5; // 👉 pivot 시작 컬럼 (F열)
+
+	    // 헤더
+	    Row header = sheet.getRow(0);
+	    header.createCell(startCol).setCellValue("month");
+
+	    for (int i = 0; i < types.size(); i++) {
+	        header.createCell(startCol + i + 1).setCellValue(types.get(i));
+	    }
+
+	    // 데이터
+	    for (int i = 0; i < months.size(); i++) {
+
+	        Row row = sheet.getRow(i + 1);
+	        if (row == null) row = sheet.createRow(i + 1);
+
+	        row.createCell(startCol).setCellValue(months.get(i));
+
+	        Map<String, Double> rowData = pivot.get(months.get(i));
+
+	        for (int j = 0; j < types.size(); j++) {
+	            row.createCell(startCol + j + 1)
+	               .setCellValue(rowData.getOrDefault(types.get(j), 0.0));
+	        }
+	    }
+
+	    // 3️⃣ 차트 (🔥 여기 중요)
+	    Drawing<?> drawing = sheet.createDrawingPatriarch();
+	    ClientAnchor anchor = drawing.createAnchor(0, 0, 0, 0, 10, 1, 20, 20);
+
+	    XSSFChart chart = ((XSSFDrawing) drawing).createChart(anchor);
+	    chart.setTitleText("API Stack");
+
+	    XDDFCategoryAxis x = chart.createCategoryAxis(AxisPosition.BOTTOM);
+	    XDDFValueAxis y = chart.createValueAxis(AxisPosition.LEFT);
+
+	    // 🔥 여기 바꿔야함 (pivot 기준)
+	    XDDFDataSource<String> categories =
+	            XDDFDataSourcesFactory.fromStringCellRange(
+	                    sheet,
+	                    new CellRangeAddress(1, months.size(), startCol, startCol)
+	            );
+
+	    XDDFBarChartData chartData =
+	            (XDDFBarChartData) chart.createData(ChartTypes.BAR, x, y);
+
+	    chartData.setBarDirection(BarDirection.COL);
+	    chartData.setBarGrouping(BarGrouping.STACKED);
+
+	    // 🔥 여기 핵심 (pivot 컬럼 기준)
+	    for (int i = 0; i < types.size(); i++) {
+
+	        XDDFNumericalDataSource<Double> series =
+	                XDDFDataSourcesFactory.fromNumericCellRange(
+	                        sheet,
+	                        new CellRangeAddress(
+	                                1,
+	                                months.size(),
+	                                startCol + i + 1,
+	                                startCol + i + 1
+	                        )
+	                );
+
+	        chartData.addSeries(categories, series)
+	                .setTitle(types.get(i), null);
+	    }
+
+	    chart.plot(chartData);
+
+	    // 4️⃣ pivot 숨기기 (선택)
+	    for (int i = startCol; i < startCol + types.size() + 1; i++) {
+	        sheet.setColumnHidden(i, true);
+	    }
+	}
+
+	private void createDurationSheet(Workbook wb, List<Map<String, Object>> data) {
+
+		XSSFSheet sheet = (XSSFSheet) wb.createSheet("Duration");
+
+	    fillSheet(sheet, data,
+	            new String[]{"월", "성공", "실패"},
+	            new String[]{"runMonth", "successAvgDuration", "failAvgDuration"}
+	    );
+
+
+		Drawing<?> drawing = sheet.createDrawingPatriarch();
+		ClientAnchor anchor = drawing.createAnchor(0, 0, 0, 0, 5, 1, 14, 20);
+
+		XSSFChart chart = ((XSSFDrawing) drawing).createChart(anchor);
+
+		XDDFCategoryAxis x = chart.createCategoryAxis(AxisPosition.BOTTOM);
+		XDDFValueAxis y = chart.createValueAxis(AxisPosition.LEFT);
+
+		XDDFDataSource<String> months = XDDFDataSourcesFactory.fromStringCellRange(sheet,
+				new CellRangeAddress(1, data.size(), 0, 0));
+
+		XDDFLineChartData chartData = (XDDFLineChartData) chart.createData(ChartTypes.LINE, x, y);
+
+		chartData
+				.addSeries(months,
+						XDDFDataSourcesFactory.fromNumericCellRange(sheet, new CellRangeAddress(1, data.size(), 1, 1)))
+				.setTitle("성공", null);
+
+		chartData
+				.addSeries(months,
+						XDDFDataSourcesFactory.fromNumericCellRange(sheet, new CellRangeAddress(1, data.size(), 2, 2)))
+				.setTitle("실패", null);
+
+		chart.plot(chartData);
+	}
+
+	private void createErrorSheet(Workbook wb, List<Map<String, Object>> data) {
+
+		XSSFSheet sheet = (XSSFSheet) wb.createSheet("Error");
+	    fillSheet(sheet, data,
+	            new String[]{"날짜", "에러"},
+	            new String[]{"errorDate","errorCount"}
+	    );
+
+		Drawing<?> drawing = sheet.createDrawingPatriarch();
+		ClientAnchor anchor = drawing.createAnchor(0, 0, 0, 0, 4, 1, 12, 20);
+
+		XSSFChart chart = ((XSSFDrawing) drawing).createChart(anchor);
+
+		XDDFCategoryAxis x = chart.createCategoryAxis(AxisPosition.BOTTOM);
+		XDDFValueAxis y = chart.createValueAxis(AxisPosition.LEFT);
+
+		XDDFLineChartData chartData = (XDDFLineChartData) chart.createData(ChartTypes.LINE, x, y);
+
+		chartData
+				.addSeries(
+						XDDFDataSourcesFactory.fromStringCellRange(sheet, new CellRangeAddress(1, data.size(), 0, 0)),
+						XDDFDataSourcesFactory.fromNumericCellRange(sheet, new CellRangeAddress(1, data.size(), 1, 1)))
+				.setTitle("에러 수", null);
+
+		chart.plot(chartData);
+	}
+
+	private void fillSheet(XSSFSheet sheet, List<Map<String, Object>> data, String[] headers, String[] keys) {
+
+		// 1. 헤더
+		Row header = sheet.createRow(0);
+		for (int i = 0; i < headers.length; i++) {
+			header.createCell(i).setCellValue(headers[i]);
+		}
+
+		// 2. 데이터
+		for (int i = 0; i < data.size(); i++) {
+			Map<String, Object> rowData = data.get(i);
+			Row row = sheet.createRow(i + 1);
+
+			for (int j = 0; j < keys.length; j++) {
+				Object value = rowData.get(keys[j]);
+
+				Cell cell = row.createCell(j);
+
+				if (value instanceof Number) {
+					cell.setCellValue(((Number) value).doubleValue());
+				} else {
+					cell.setCellValue(value != null ? value.toString() : "");
+				}
+			}
+		}
+
+		// 컬럼 자동 크기
+		for (int i = 0; i < headers.length; i++) {
+			sheet.autoSizeColumn(i);
+		}
+	}
+}

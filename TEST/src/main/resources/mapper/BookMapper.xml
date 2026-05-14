@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.young.demo.mapper.BookMapper">
+    <select id="findAll" resultType="BookDto">
+        SELECT id, title, author, price FROM book
+    </select>
+    
+    <select id="selectAllBooks" resultType="BookDto">
+        SELECT id, title, author, price
+        FROM book
+        ORDER BY id
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+    <select id="searchBooks" resultType="BookDto">
+        SELECT id, title, author, price
+        FROM book
+        WHERE author LIKE CONCAT('%', #{author}, '%')
+        or GetInitialConsonant(author) LIKE CONCAT('%', #{author}, '%')  <!-- LIKE를 사용하여 부분 매칭 -->
+        ORDER BY id
+        LIMIT #{size} OFFSET #{offset}  <!-- LIMIT과 OFFSET을 사용한 페이지네이션 -->
+    </select>
+ 	<select id="totalCount" resultType="int">
+    	SELECT COUNT(*) 
+    	FROM book
+    
+	</select>
+    <select id="totalAuthorCount" resultType="int">
+    	SELECT COUNT(*) 
+	    FROM book
+		where author LIKE CONCAT('%', #{author}, '%')   
+		or GetInitialConsonant(author) LIKE CONCAT('%', #{author}, '%') 
+	</select>
+	
+	<insert id="uploadExcel" parameterType="java.util.List">
+    	INSERT INTO book (id, title, author, price)
+    	VALUES
+    <foreach collection="list" item="bookMap" index="index" separator=",">
+        (#{bookMap.id}, #{bookMap.title}, #{bookMap.author}, #{bookMap.price})
+    </foreach>
+        ON DUPLICATE KEY UPDATE
+        title = VALUES(title),
+        author = VALUES(author),
+        price = VALUES(price);
+	</insert>
+	
+	
+	<insert id="createBook" parameterType="BookDto">
+	    INSERT INTO book
+	    <choose>
+	        <when test="id != null">
+	            (id, title, author, price)
+	            VALUES (#{id}, #{title}, #{author}, #{price})
+	        </when>
+	        <otherwise>
+	            (title, author, price)
+	            VALUES (#{title}, #{author}, #{price})
+	        </otherwise>
+	    </choose>
+	</insert>
+	<update id="updateBook" parameterType="com.young.demo.model.BookDto">
+	    UPDATE book
+	    SET title = #{title}, author = #{author}, price = #{price}
+	    WHERE id = #{id}
+	</update>
+	<delete id="deleteBook" parameterType="int">
+	    DELETE FROM book WHERE id = #{id}
+	</delete>
+	<select id="isfresh" resultType="int">
+		SELECT 
+			  CASE 
+			      WHEN MAX(missing_id) = MIN(missing_id) THEN -1 
+			      ELSE MIN(missing_id)
+			  END AS result
+		FROM (
+			    SELECT t1.id + 1 AS missing_id
+			    FROM book t1
+			    WHERE NOT EXISTS (
+			        SELECT 1
+			        FROM book t2
+			        WHERE t2.id = t1.id + 1
+			    )
+			   ) AS missing_ids
+	</select>
+	<select id="syncDatabaseWithExcel" parameterType="java.util.List" resultType="Integer">
+        SELECT id
+        FROM book
+        WHERE id not IN
+        <foreach item="deleteId" collection="list" open="(" close=")" separator=",">
+            #{deleteId.id}
+        </foreach>
+    </select>
+
+</mapper>

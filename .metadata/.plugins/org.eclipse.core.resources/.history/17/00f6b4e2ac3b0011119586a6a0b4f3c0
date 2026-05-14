@@ -1,0 +1,5 @@
+package com.young.admin.model.login;
+
+public class SignupDto {
+
+}

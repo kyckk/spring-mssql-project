@@ -1,0 +1,63 @@
+package com.young.admin.service;
+
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+
+import com.young.admin.mapper.AdminMapper;
+import com.young.admin.model.ActiveUserDto;
+import com.young.admin.model.ApiStackDto;
+import com.young.admin.model.DurationDto;
+import com.young.admin.model.ErrorDto;
+import com.young.admin.model.EtlChartDto;
+import com.young.admin.model.EtlSuccessRateDto;
+import com.young.admin.model.SourceTypeDto;
+import com.young.admin.model.TotalCallDto;
+
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class AdminService {
+    private final AdminMapper mapper;
+
+    public List<EtlChartDto> getEtlChart() {
+        return mapper.getEtlChart();
+    }
+
+    public List<SourceTypeDto> getSourceType() {
+    	System.out.println("----------------------------");
+    	System.out.println(mapper.getSourceType());
+        return mapper.getSourceType();
+    }
+
+    public EtlSuccessRateDto getEtlSuccessRate() {
+        EtlSuccessRateDto dto = new EtlSuccessRateDto();
+        dto.setEtlSuccessRate(mapper.getEtlSuccessRate());
+        return dto;
+    }
+
+    public ActiveUserDto getActiveUsers() {
+        ActiveUserDto dto = new ActiveUserDto();
+        dto.setActiveUsers(mapper.getActiveUsers());
+        return dto;
+    }
+
+    public TotalCallDto getTotalCalls() {
+        TotalCallDto dto = new TotalCallDto();
+        dto.setTotalCalls(mapper.getTotalCalls());
+        return dto;
+    }
+    
+    public List<DurationDto> getDuration(String date) {
+        return mapper.getDuration(date);
+    }
+    public List<ApiStackDto> getApiStack(String date) {
+        return mapper.getApiStack(date);
+    }
+    
+    public List<ErrorDto> getError(String date) {
+        return mapper.getError(date);
+    }
+    
+}

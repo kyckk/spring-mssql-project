@@ -1,0 +1,17 @@
+package com.young.admin.mapper;
+
+import java.util.List;
+
+import org.apache.ibatis.annotations.Mapper;
+
+@Mapper
+public interface LoginMapper {
+
+    void insertUser(SignupDto dto);
+
+    void insertAuth(Long userId);
+
+    UserDto findByLoginId(String loginId);
+
+    List<String> findRoles(Long userId);
+}

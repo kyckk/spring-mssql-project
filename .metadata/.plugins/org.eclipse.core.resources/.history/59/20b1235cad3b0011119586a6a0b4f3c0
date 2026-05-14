@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.young.admin.mapper.LoginMapper">
+
+    <insert id="insertUser" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO users (login_id, password, name)
+        VALUES (#{loginId}, #{password}, #{name})
+    </insert>
+
+    <insert id="insertAuth">
+        INSERT INTO auth (user_id, role)
+        VALUES (#{userId}, 'ROLE_USER')
+    </insert>
+
+    <select id="findByLoginId" resultType="com.young.admin.model.UserDto">
+        SELECT * FROM users WHERE login_id = #{loginId}
+    </select>
+
+    <select id="findRoles" resultType="string">
+        SELECT role FROM auth WHERE user_id = #{userId}
+    </select>
+</mapper>

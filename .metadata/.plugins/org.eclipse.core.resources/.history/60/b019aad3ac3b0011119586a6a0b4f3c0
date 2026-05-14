@@ -1,0 +1,29 @@
+package com.young.admin.controller;
+
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import lombok.RequiredArgsConstructor;
+
+@RestController
+@RequestMapping("/api/auth")
+@RequiredArgsConstructor
+public class AuthController {
+
+    private final AdminService adminService;
+
+    // 회원가입
+    @PostMapping("/signup")
+    public String signup(@RequestBody SignupDto dto) {
+        adminService.signup(dto);
+        return "회원가입 성공";
+    }
+
+    // 로그인
+    @PostMapping("/login")
+    public String login(@RequestBody LoginDto dto) {
+        return adminService.login(dto);
+    }
+}
